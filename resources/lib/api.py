@@ -485,7 +485,7 @@ class API(object):
         # catalogue listings can display ABC's watched and resume state.
         for done in (0, 1):
             self._diag('history_fetch_begin', done=done)
-            data = self._seesaw_request('get', SEESAW_URL + '/v1/history/video/recent',
+            data = self._seesaw_request('get', SEESAW_URL + '/v2/history/video/recent',
                 'ABC viewing history', params={
                     'source': 'iview', 'slug': 'watchlist', 'raw': 1,
                     'limit': 500, 'done': done, 'UID': uid,
@@ -637,7 +637,7 @@ class API(object):
 
     def get_continue_watching(self):
         uid = userdata.get('uid')
-        data = self._seesaw_request('get', SEESAW_URL + '/v1/history/video/recent',
+        data = self._seesaw_request('get', SEESAW_URL + '/v2/history/video/recent',
             'ABC continue watching', params={
                 'source': 'iview', 'slug': 'watchlist', 'raw': 1, 'limit': 20,
                 'done': 0, 'UID': uid,
