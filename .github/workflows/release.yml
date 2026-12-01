@@ -1,0 +1,69 @@
+name: Kodi release
+
+on:
+  push:
+    branches:
+      - release-check
+      - publish-release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the Kodi ZIP
+        id: package
+        run: python3 .github/build-release.py dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kodi-release
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/publish-release'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-kodi-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kodi-release
+          path: dist
+      - name: Publish the release and attach the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          main_sha=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo 'The publish-release branch must point to the current main commit.' >&2
+            exit 1
+          fi
+
+          # Reuse a matching tag if a previous attempt stopped before publishing.
+          tag_sha=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$VERSION" \
+            --jq ".[] | select(.ref == \"refs/tags/$VERSION\") | .object.sha")
+          if [[ -z "$tag_sha" ]]; then
+            gh api --method POST "repos/$GH_REPO/git/refs" \
+              -f "ref=refs/tags/$VERSION" -f "sha=$GITHUB_SHA" --silent
+          elif [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+            echo "Tag $VERSION already points to a different object." >&2
+            exit 1
+          fi
+
+          gh release create "$VERSION" "dist/plugin.video.abc_iviewjc-$VERSION.zip" \
+            --verify-tag --title "ABC iView+ $VERSION" \
+            --notes-file dist/release-notes.md --latest
