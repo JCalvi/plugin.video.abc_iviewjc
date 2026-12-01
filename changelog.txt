@@ -1,3 +1,7 @@
+2.4.3
+- Updated the ABC My Watchlist endpoint to fix HTTP 410 errors.
+- Cleared the saved ABC device ID on logout so the add-on cannot silently restore the old session.
+
 2.4.2
 - Made Library Integration opt-in for profiles without a saved preference and preserved existing choices (#4).
 - Fixed a startup error caused by an undefined add-on ID when diagnostic logging is enabled (#5).
