@@ -1,3 +1,8 @@
+2.4.2
+- Made Library Integration opt-in for profiles without a saved preference and preserved existing choices (#4).
+- Fixed a startup error caused by an undefined add-on ID when diagnostic logging is enabled (#5).
+- Fixed library scheduling paths that could retry every second and moved routine scheduler messages to diagnostic logging (#6).
+
 2.4.1
 - Branded the Library Integration enabled notification with the ABC iView+ add-on icon.
 - Disabled sound for the successful Library Integration enabled notification; errors remain audible.
