@@ -369,7 +369,7 @@ class API(object):
 
     def _get_watchlist_entries(self):
         uid = userdata.get('uid')
-        data = self._seesaw_request('get', SEESAW_URL + '/v1/saved/watchlist/show',
+        data = self._seesaw_request('get', SEESAW_URL + '/v2/saved/watchlist/show',
             'ABC watchlist', params={
                 'source': 'iview', 'slug': 'watchlist', 'raw': 1, 'done': 0, 'UID': uid,
             })
@@ -687,7 +687,7 @@ class API(object):
                 pass
 
         for key in (
-            'uid', 'access_token', 'refresh_token', 'token_expires',
+            'device_id', 'uid', 'access_token', 'refresh_token', 'token_expires',
             'uid_signature', 'signature_timestamp', 'pending_device_id',
             'pending_request_id',
         ):
