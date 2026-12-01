@@ -35,7 +35,7 @@ SCOPE_BY_INDEX = {
 _CONFIG_VERSION = 2
 _DEFAULTS = {
     'version': _CONFIG_VERSION,
-    'library_integration': True,
+    'library_integration': False,
     'library_scope_mode': DEFAULT_INDEX,
     'diagnostic_logging': False,
     # Monotonically increasing cross-process change token. The service uses
@@ -84,7 +84,7 @@ def _normalise(data):
         result.update(data)
     result['version'] = _CONFIG_VERSION
     result['library_integration'] = _normalise_bool(
-        result.get('library_integration'), True
+        result.get('library_integration'), _DEFAULTS['library_integration']
     )
     result['library_scope_mode'] = _normalise_index(
         result.get('library_scope_mode')

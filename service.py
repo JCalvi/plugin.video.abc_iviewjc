@@ -563,9 +563,7 @@ while not monitor.abortRequested():
 
     if monitor.library_work_due(now):
         reason = monitor.consume_library_work()
-        log.info(
-            'ABC iView running scheduled library work: {}'.format(reason)
-        )
+        diag('scheduled_library_work', reason=reason)
 
         try:
             library_service.tick(playing=playing)

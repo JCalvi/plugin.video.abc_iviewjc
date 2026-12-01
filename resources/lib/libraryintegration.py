@@ -65,6 +65,8 @@ QUEUE_RETRY_LIMIT = 4
 MAX_REQUESTS = 200
 EPISODE_STATE_MISSING_RETRY = 10 * 60
 EPISODE_STATE_MAX_RETRY = 6 * 60 * 60
+EPISODE_STATE_ERROR_RETRY = 30
+SOURCE_SETUP_RETRY = 60
 STATE_VERSION = 12
 
 def library_enabled():
@@ -331,6 +333,7 @@ class LibraryIntegration(object):
         self._scope_last = None
         self._next_tick = 0
         self._next_show_sync = 0
+        self._source_setup_retry_at = 0
         self._scan_needed = False
         self._unscanned_shows = 0
         self._last_files_written = 0
@@ -1382,6 +1385,7 @@ class LibraryIntegration(object):
             self._enabled_last = enabled
             self._diag('setting_changed', enabled=enabled)
             if enabled:
+                self._source_setup_retry_at = 0
                 self.state['source_ready'] = False
                 self.state['setup_error_notified'] = False
                 self.state['last_bootstrap'] = 0
@@ -1403,6 +1407,8 @@ class LibraryIntegration(object):
             return
 
         if not self.state.get('source_ready'):
+            if now < self._source_setup_retry_at:
+                return
             try:
                 self._ensure_library_source()
                 self.state['source_ready'] = True
@@ -1416,6 +1422,7 @@ class LibraryIntegration(object):
                     False,
                 )
             except Exception as exc:
+                self._source_setup_retry_at = time.time() + SOURCE_SETUP_RETRY
                 self._diag('source_setup_failed', error=repr(exc))
                 log.exception('ABC iView library source setup failed: {}'.format(exc))
                 if not self.state.get('setup_error_notified'):
@@ -1555,23 +1562,12 @@ class LibraryIntegration(object):
             started = float(self._scan_started or now)
             return max(now, started + 180)
 
-        if (
-            not self.state.get('source_ready')
-            or self._clean_needed
-            or self._scan_needed
-        ):
+        if not self.state.get('source_ready'):
+            return max(now, self._next_tick, self._source_setup_retry_at)
+        if self._clean_needed or self._scan_needed:
             return max(now, float(self._next_tick or 0))
 
         deadlines = []
-
-        qualification_at = float(
-            self.state.get('qualification_recheck_at') or 0
-        )
-        if qualification_at:
-            deadlines.append(max(
-                qualification_at,
-                float(self._next_tick or 0),
-            ))
 
         queue = self.state.get('queue') or []
         if queue:
@@ -1586,7 +1582,7 @@ class LibraryIntegration(object):
                 float(self._next_tick or 0),
             ))
 
-        episode_state_due = self._next_episode_state_due_at()
+        episode_state_due = self._next_episode_state_due_at(now)
         if episode_state_due:
             deadlines.append(max(
                 now,
@@ -1603,21 +1599,20 @@ class LibraryIntegration(object):
             )
         )
 
-        last_bootstrap = float(self.state.get('last_bootstrap') or 0)
-        deadlines.append(
-            max(now, float(self._next_tick or 0))
-            if not last_bootstrap else max(
-                last_bootstrap + BOOTSTRAP_INTERVAL,
-                float(self._next_tick or 0),
-            )
+        qualification_at = float(
+            self.state.get('qualification_recheck_at') or 0
         )
+        if not qualification_at:
+            last_bootstrap = float(self.state.get('last_bootstrap') or 0)
+            qualification_at = (
+                last_bootstrap + BOOTSTRAP_INTERVAL if last_bootstrap else now
+            )
+        deadlines.append(max(qualification_at, self._next_tick))
 
-        if not deadlines:
-            return 0.0
         return min(deadlines)
 
 
-    def _next_episode_state_due_at(self):
+    def _next_episode_state_due_at(self, now):
         states = self.state.get('episode_states') or {}
         if not states:
             return 0.0
@@ -1626,12 +1621,12 @@ class LibraryIntegration(object):
             for state in states.values()
         )
         # A zero value means immediately due, not "no deadline".
-        return due if due > 0 else time.time()
+        return due if due > 0 else now
 
     def _episode_state_due(self, now=None):
         now = time.time() if now is None else float(now)
-        due = self._next_episode_state_due_at()
-        return bool(due <= now) if self.state.get('episode_states') else False
+        due = self._next_episode_state_due_at(now)
+        return 0 < due <= now
 
 
     def _next_due_show(self, now):
@@ -2174,14 +2169,18 @@ class LibraryIntegration(object):
 
     def _apply_episode_states(self, limit=None):
         """Apply queued playcount/resume changes as one JSON-RPC batch."""
+        now = time.time()
         try:
             mapping = self._library_episode_map(force=True)
         except Exception as exc:
+            for state in self.state['episode_states'].values():
+                if float(state.get('not_before') or 0) <= now:
+                    state['not_before'] = now + EPISODE_STATE_ERROR_RETRY
+            self._save()
             self._diag('episode_map_failed', error=repr(exc))
             return
 
         changed_state = False
-        now = time.time()
         calls = []
         applied = []
         processed = 0
@@ -2288,7 +2287,7 @@ class LibraryIntegration(object):
                 # be retried as one later transaction rather than once a second.
                 for house_number, episode_id, _target, _progress, state in applied:
                     self._expected_updates.pop(episode_id, None)
-                    state['not_before'] = now + 30
+                    state['not_before'] = now + EPISODE_STATE_ERROR_RETRY
                     self.state['episode_states'][house_number] = state
                 # Retry later as another single batch, never once per item or
                 # once per service tick.
