@@ -1,3 +1,6 @@
+2.4.4
+- Updated the ABC viewing-history endpoint to fix HTTP 410 errors affecting Library Integration reconciliation and Continue Watching.
+
 2.4.3
 - Updated the ABC My Watchlist endpoint to fix HTTP 410 errors.
 - Cleared the saved ABC device ID on logout so the add-on cannot silently restore the old session.
