@@ -5,7 +5,7 @@ import time
 import xbmc
 
 
-from .librarysettings import get_diagnostic_logging
+from .librarysettings import ADDON_ID, get_diagnostic_logging
 
 _CACHE_SECONDS = 1.0
 _STATE_LOCK = threading.Lock()
