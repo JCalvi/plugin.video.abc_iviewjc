@@ -732,7 +732,7 @@ class LibraryIntegration(object):
         xbmcgui.Dialog().notification(
             'ABC iView+',
             'Removed from manual Kodi library selection',
-            xbmcgui.NOTIFICATION_INFO,
+            ADDON.getAddonInfo('icon'),
             4000,
         )
 
@@ -1431,7 +1431,7 @@ class LibraryIntegration(object):
                     xbmcgui.Dialog().notification(
                         'ABC iView+',
                         'Library setup failed. Check kodi.log',
-                        xbmcgui.NOTIFICATION_ERROR,
+                        ADDON.getAddonInfo('icon'),
                         7000,
                     )
                 return
@@ -1656,7 +1656,7 @@ class LibraryIntegration(object):
                     xbmcgui.Dialog().notification(
                         'ABC iView+',
                         'ABC Account login is required to apply this library mode',
-                        xbmcgui.NOTIFICATION_WARNING,
+                        ADDON.getAddonInfo('icon'),
                         6000,
                     )
                 return
@@ -1818,7 +1818,7 @@ class LibraryIntegration(object):
                         len(qualified_show_ids),
                         removed_count,
                     ),
-                    xbmcgui.NOTIFICATION_INFO,
+                    ADDON.getAddonInfo('icon'),
                     7000,
                 )
         except Exception as exc:
@@ -1840,7 +1840,7 @@ class LibraryIntegration(object):
                     'ABC iView+',
                     'Library reconciliation failed; retrying shortly. '
                     'Check kodi.log.',
-                    xbmcgui.NOTIFICATION_ERROR,
+                    ADDON.getAddonInfo('icon'),
                     7000,
                 )
 

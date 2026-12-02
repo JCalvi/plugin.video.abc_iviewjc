@@ -105,7 +105,7 @@ def main():
                 dialog.notification(
                     'ABC iView+',
                     'Library setting saved and queued for application',
-                    xbmcgui.NOTIFICATION_INFO,
+                    addon.getAddonInfo('icon'),
                     3500,
                 )
             except Exception as exc:
@@ -130,7 +130,7 @@ def main():
                 dialog.notification(
                     'ABC iView+',
                     'Library mode saved; reconciliation queued',
-                    xbmcgui.NOTIFICATION_INFO,
+                    addon.getAddonInfo('icon'),
                     4000,
                 )
             except Exception as exc:
@@ -161,7 +161,7 @@ def main():
                 dialog.notification(
                     'ABC iView+',
                     'Full library reconciliation queued',
-                    xbmcgui.NOTIFICATION_INFO,
+                    addon.getAddonInfo('icon'),
                     4000,
                 )
             except Exception as exc:
