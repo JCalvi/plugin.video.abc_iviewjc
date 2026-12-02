@@ -1,3 +1,7 @@
+2.5.0
+- Use the ABC iView+ icon across Library Integration banners, including settings, reconciliation, warnings and errors.
+- Document repository installation, automatic updates, account linking and the current Library Integration behaviour.
+
 2.4.4
 - Updated the ABC viewing-history endpoint to fix HTTP 410 errors affecting Library Integration reconciliation and Continue Watching.
 

@@ -29,26 +29,34 @@ be installed alongside the older aussieaddons `plugin.video.abc_iview` add-on.
 Install ABC iView+ from the **JCalvi Kodi Repository** so Kodi can install future updates.
 
 1. Install the [SlyGuy repository](https://www.matthuisman.nz/2020/02/slyguy-kodi-repository.html) or make sure `script.module.slyguy` is already installed.
-2. Download the repository ZIP from the [JCalvi Kodi Repository](https://jcalvi.github.io/kodi-repo/) page.
-3. In Kodi, open **Add-ons → Install from zip file** and select the downloaded repository ZIP. Kodi requires **Unknown sources** for this one-time installation.
+2. In Kodi, open **Settings → File manager → Add source**. Enter `https://jcalvi.github.io/kodi-repo/` and name it **JCalvi**.
+3. Open **Add-ons → Install from zip file → JCalvi** and select the repository ZIP. Kodi requires **Unknown sources** for this one-time installation.
 4. Open **Add-ons → Install from repository → JCalvi Kodi Repository → Video add-ons → ABC iView+** and select **Install**.
 5. Open **ABC iView+** from **Video add-ons**.
+
+You can also download the repository ZIP from the [JCalvi Kodi Repository page](https://jcalvi.github.io/kodi-repo/) and select it from local storage in step 3.
 
 ### Automatic updates
 
 In Kodi, set **Settings → System → Add-ons → Updates** to **Install updates automatically**. Once a new version is available in the JCalvi Kodi Repository, Kodi can install it during its regular update checks.
 
-If you previously installed ABC iView+ directly from a ZIP and Kodi does not pick up a future update, open the add-on’s information screen and select the version from **JCalvi Kodi Repository**.
+To check immediately, open **Add-ons**, press **Left** to open the sidebar, and choose **Check for updates**. If Kodi still shows the previous version, open **ABC iView+ → Information → Versions** and select the version from **JCalvi Kodi Repository** if it is listed. If the repository refresh fails, retry later and check Kodi’s log for `repository.jcalvi` or `jcalvi.github.io` errors.
 
 For a manual installation, download the ABC iView+ ZIP from [GitHub Releases](https://github.com/JCalvi/plugin.video.abc_iviewjc/releases) and select it under **Add-ons → Install from zip file**.
 
 ## Account linking
 
-Select **Login** in the add-on. Kodi displays a QR code and linking code.
-Open the shown ABC device-link page on a phone or computer, sign in to the
-ABC Account, and enter or confirm the code.
+When signed out, select **Login** at the top of the add-on’s main menu. Kodi
+shows a QR code and a device code. Open the ABC device-link page on your phone
+or computer, sign in, and enter or confirm the code.
+
+When linked, **My Watchlist** and **Continue Watching** appear at the top of the
+menu. To unlink, select **Logout** near the bottom. The add-on clears its saved
+device ID and session credentials, and **Login** returns to the top.
 
 The add-on does not ask Kodi users to enter or store their ABC password.
+
+Recent updates restored My Watchlist, corrected logout, and updated the viewing-history requests used by Continue Watching and Library Integration. [Release history](https://github.com/JCalvi/plugin.video.abc_iviewjc/releases)
 
 ## Main menu
 
@@ -61,7 +69,8 @@ The add-on does not ask Kodi users to enter or store their ABC password.
 
 The add-on stores the linked-device identifier, ABC account UID and temporary
 access-token information in Kodi's add-on data through the SlyGuy framework.
-Logging out requests device unlinking and removes the stored account tokens.
+Logging out requests device unlinking from ABC and removes the device identifier,
+account UID and session credentials stored by the add-on.
 
 ## Disclaimer
 
@@ -83,7 +92,7 @@ The source code is distributed under the GNU General Public License,
 version 3. See `LICENSE`.
 
 
-## Library Integration (2.0)
+## Library Integration
 
 Library Integration is off by default. Enable **Settings > Library Integration > Enable Library Integration** to create a small local Kodi TV library. Select **Shows to include** to choose **Manual selection only** (the default scope), **Shows with a currently available watched episode**, or **My Watchlist only**. In manual mode, use a show's context menu to add or remove it from the Kodi library selection. Removing a manually selected show through Kodi's native **Manage > Remove from library** action also clears the add-on's manual selection, so the show is not recreated by a later scan. Once qualified, the add-on imports all currently available seasons and episodes for that show, refreshes them periodically, and routes playback back through the add-on using `.strm` files.
 
@@ -91,10 +100,10 @@ Changing the inclusion mode re-evaluates the whole generated ABC iView library. 
 
 The watched mode requires at least one currently available episode with a genuine watched/playcount state. Starting or partially watching an episode does not qualify a new show.
 
-The generated library is stored under the add-on profile. Version 2.0 automatically adds and configures the source on Kodi installations using the normal local SQLite video database. Remote MySQL/MariaDB video databases require manual source configuration.
+The generated library is stored under the add-on profile. Library Integration automatically adds and configures the source on Kodi installations using the normal local SQLite video database. Remote MySQL/MariaDB video databases require manual source configuration.
 
 
-Library mode changes are handed to the background service through a durable on-disk request queue. The service also watches a configuration revision token, so a change is applied even if Kodi launches the settings action in a separate Python interpreter. The configuration menu includes **Apply settings and reconcile now** for an explicit full requalification, prune, clean and rescan.
+Library mode changes are handed to the background service through a durable on-disk request queue. The service also watches a configuration revision token, so a change is applied even if Kodi launches the settings action in a separate Python interpreter. The configuration menu includes **Apply settings and reconcile now** for an explicit full requalification, prune, clean and rescan. Library Integration banners use the ABC iView+ icon.
 
 
 ## Service cadence and ToggleWatched
