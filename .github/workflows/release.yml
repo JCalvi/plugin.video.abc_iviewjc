@@ -5,12 +5,14 @@ on:
     branches:
       - release-check
       - publish-release
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.package.outputs.version }}
@@ -67,3 +69,49 @@ jobs:
           gh release create "$VERSION" "dist/plugin.video.abc_iviewjc-$VERSION.zip" \
             --verify-tag --title "ABC iView+ $VERSION" \
             --notes-file dist/release-notes.md --latest
+
+  refresh-catalog:
+    # A manual run on main re-syncs the latest release without publishing another.
+    if: >-
+      ${{ always() && !cancelled() &&
+          ((github.event_name == 'push' && needs.publish.result == 'success') ||
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the latest stable release has its Kodi ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          release=$(gh release view --repo "$GH_REPO" --json tagName,isDraft,isPrerelease,assets)
+          tag=$(jq -er '.tagName' <<< "$release")
+          version=${tag#v}
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ || ( -n "$EXPECTED_VERSION" && "$tag" != "$EXPECTED_VERSION" ) ]]; then
+            echo "::error::Latest release tag $tag does not match the expected stable version."
+            exit 1
+          fi
+          asset="plugin.video.abc_iviewjc-$version.zip"
+          if ! jq -e --arg asset "$asset" '
+            .isDraft == false and .isPrerelease == false and
+            ([.assets[] | select(.name == $asset and .state == "uploaded" and .size > 0)] | length == 1)
+          ' <<< "$release" > /dev/null; then
+            echo "::error::The latest stable release does not have the uploaded $asset."
+            exit 1
+          fi
+      - name: Start the JCalvi Kodi catalog refresh
+        env:
+          GH_TOKEN: ${{ secrets.KODI_CATALOG_DISPATCH_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set KODI_CATALOG_DISPATCH_TOKEN in this repository with Actions write access to JCalvi/kodi-repo."
+            exit 1
+          fi
+          gh api --method POST repos/JCalvi/kodi-repo/actions/workflows/repository.yml/dispatches -f ref=main --silent
+          echo "Requested Kodi catalog refresh. See https://github.com/JCalvi/kodi-repo/actions/workflows/repository.yml"
