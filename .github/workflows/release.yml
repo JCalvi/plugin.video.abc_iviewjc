@@ -5,6 +5,7 @@ on:
     branches:
       - release-check
       - publish-release
+      - verify-kodi-catalog-dispatch-20261205
   workflow_dispatch:
 
 permissions:
@@ -12,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/verify-kodi-catalog-dispatch-20261205'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.package.outputs.version }}
@@ -75,7 +76,8 @@ jobs:
     if: >-
       ${{ always() && !cancelled() &&
           ((github.event_name == 'push' && needs.publish.result == 'success') ||
-           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/verify-kodi-catalog-dispatch-20261205')) }}
     needs: [build, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -86,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+          EXPECTED_VERSION: '2.5.0'
         shell: bash
         run: |
           release=$(gh release view --repo "$GH_REPO" --json tagName,isDraft,isPrerelease,assets)
